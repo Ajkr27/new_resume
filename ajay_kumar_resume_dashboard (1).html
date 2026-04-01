@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ajay Kumar · Resume Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f4f0; color: #1a1a18; font-size: 14px; }
+
+  /* COLOR TOKENS */
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f1efe8;
+    --bg-tertiary: #f5f4f0;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-tertiary: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.2);
+
+    --blue-50: #E6F1FB; --blue-200: #85B7EB; --blue-600: #185FA5; --blue-800: #0C447C;
+    --teal-50: #E1F5EE; --teal-200: #5DCAA5; --teal-600: #0F6E56; --teal-800: #085041;
+    --purple-50: #EEEDFE; --purple-200: #AFA9EC; --purple-600: #534AB7; --purple-800: #3C3489;
+    --amber-50: #FAEEDA; --amber-200: #EF9F27; --amber-600: #854F0B;
+    --coral-50: #FAECE7; --coral-200: #F0997B; --coral-600: #993C1D; --coral-800: #712B13;
+    --green-50: #EAF3DE; --green-200: #97C459; --green-600: #3B6D11; --green-800: #27500A;
+  }
+
+  .dashboard { background: var(--bg-tertiary); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--bg-primary);
+    border-bottom: 0.5px solid var(--border);
+    padding: 20px 24px 16px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--blue-50); border: 2px solid var(--blue-200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 600; color: var(--blue-800); flex-shrink: 0;
+  }
+  .header-name { font-size: 22px; font-weight: 600; color: var(--text-primary); }
+  .header-title { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .header-meta { display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+  .header-meta span { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal-200); display: inline-block; flex-shrink: 0; }
+  .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .badge { font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 500; background: var(--teal-50); color: var(--teal-800); border: 0.5px solid var(--teal-200); }
+
+  /* FILTER BAR */
+  .filter-bar {
+    background: var(--bg-secondary);
+    border-bottom: 0.5px solid var(--border);
+    padding: 10px 24px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .filter-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-right: 2px; }
+  .filter-btn {
+    font-size: 12px; padding: 5px 14px; border-radius: 20px; cursor: pointer;
+    border: 0.5px solid var(--border-md);
+    background: var(--bg-primary); color: var(--text-secondary);
+    transition: all 0.15s; font-family: inherit;
+  }
+  .filter-btn:hover { border-color: var(--blue-200); color: var(--text-primary); }
+  .filter-btn.active { background: var(--blue-800); color: #fff; border-color: var(--blue-800); }
+
+  /* LAYOUT */
+  .main { display: grid; grid-template-columns: 1fr 320px; }
+  .left-col { padding: 20px 20px 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .right-col { padding: 20px 24px 20px 20px; display: flex; flex-direction: column; gap: 16px; border-left: 0.5px solid var(--border); }
+
+  /* CARD */
+  .card { background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .card-title { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card-title-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* KPI */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .kpi { background: var(--bg-secondary); border-radius: 8px; padding: 14px; text-align: center; }
+  .kpi-value { font-size: 22px; font-weight: 600; line-height: 1.1; }
+  .kpi-label { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+  .kpi-sub { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; }
+
+  /* TIMELINE */
+  .timeline { display: flex; flex-direction: column; }
+  .tl-item { display: flex; gap: 14px; padding-bottom: 20px; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; width: 38px; flex-shrink: 0; }
+  .tl-icon { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; border: 0.5px solid; }
+  .tl-line { width: 1px; flex: 1; margin-top: 5px; background: var(--border); }
+  .tl-item:last-child .tl-line { display: none; }
+  .tl-content { flex: 1; }
+  .tl-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .tl-role { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .tl-company { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .tl-date { font-size: 11px; white-space: nowrap; padding: 3px 9px; border-radius: 20px; flex-shrink: 0; background: var(--bg-secondary); color: var(--text-tertiary); }
+  .tl-date.present { background: var(--teal-50); color: var(--teal-800); border: 0.5px solid var(--teal-200); font-weight: 500; }
+  .tl-bullets { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .tl-bullet { font-size: 12px; color: var(--text-secondary); display: flex; gap: 7px; line-height: 1.55; }
+  .tl-bullet::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--border-md); flex-shrink: 0; margin-top: 8px; }
+  .tl-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+
+  /* TAG */
+  .tag { font-size: 11px; padding: 2px 9px; border-radius: 20px; border: 0.5px solid; }
+
+  /* SKILL BARS */
+  .skill-row { display: flex; flex-direction: column; gap: 9px; }
+  .skill-item { display: flex; align-items: center; gap: 10px; }
+  .skill-name { font-size: 12px; color: var(--text-secondary); width: 115px; flex-shrink: 0; }
+  .skill-bar-wrap { flex: 1; height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; }
+  .skill-bar { height: 100%; border-radius: 3px; }
+  .skill-pct { font-size: 11px; color: var(--text-tertiary); width: 30px; text-align: right; }
+
+  /* PROJECT CARDS */
+  .project-card { border: 0.5px solid var(--border); border-radius: 10px; padding: 13px 15px; margin-bottom: 10px; transition: border-color 0.15s, box-shadow 0.15s; cursor: pointer; }
+  .project-card:hover { border-color: var(--blue-200); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .project-card:last-child { margin-bottom: 0; }
+  .proj-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .proj-desc { font-size: 11px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+  .proj-metrics { display: flex; gap: 14px; margin-top: 9px; }
+  .proj-metric-val { font-size: 15px; font-weight: 600; }
+  .proj-metric-lbl { font-size: 10px; color: var(--text-tertiary); }
+
+  /* ACHIEVEMENTS */
+  .ach-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .ach-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .ach-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .ach-title { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .ach-desc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; line-height: 1.45; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 780px) {
+    .main { grid-template-columns: 1fr; }
+    .right-col { border-left: none; border-top: 0.5px solid var(--border); padding: 20px 24px; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="avatar">AK</div>
+      <div>
+        <div class="header-name">Ajay Kumar</div>
+        <div class="header-title">Data Analyst &amp; AI Tools Builder · B.Tech Engineering Physics (Electronics)</div>
+        <div class="header-meta">
+          <span><span class="dot"></span>Delhi Technological University · CGPA 7.95</span>
+          <span>+91-9871505651</span>
+          <span>ajaykumardtu1@gmail.com</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge">Available Jun 2026</span>
+      <div style="font-size:11px;color:var(--text-tertiary)">Last updated · Apr 2026</div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <span class="filter-label">View:</span>
+    <button class="filter-btn active" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" onclick="setFilter('experience')">Experience</button>
+    <button class="filter-btn" onclick="setFilter('projects')">Projects</button>
+    <button class="filter-btn" onclick="setFilter('achievements')">Achievements</button>
+    <span style="flex:1"></span>
+    <span class="filter-label">Skills:</span>
+    <button class="filter-btn active" onclick="toggleSkill(this,'sql')" data-skill="sql">SQL</button>
+    <button class="filter-btn active" onclick="toggleSkill(this,'python')" data-skill="python">Python</button>
+    <button class="filter-btn active" onclick="toggleSkill(this,'powerbi')" data-skill="powerbi">Power BI</button>
+    <button class="filter-btn active" onclick="toggleSkill(this,'ai')" data-skill="ai">AI/ML</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="left-col">
+
+      <!-- KPIs -->
+      <div class="kpi-row" id="kpi-section">
+        <div class="kpi"><div class="kpi-value" style="color:var(--blue-800)">2</div><div class="kpi-label">Internships</div><div class="kpi-sub">Data &amp; AI</div></div>
+        <div class="kpi"><div class="kpi-value" style="color:var(--teal-600)">50K+</div><div class="kpi-label">Records analyzed</div><div class="kpi-sub">SQL · Python</div></div>
+        <div class="kpi"><div class="kpi-value" style="color:var(--purple-600)">180+</div><div class="kpi-label">SQL problems</div><div class="kpi-sub">LeetCode · GFG</div></div>
+        <div class="kpi"><div class="kpi-value" style="color:var(--amber-600)">Top 1%</div><div class="kpi-label">NPTEL rank</div><div class="kpi-sub">2× Elite</div></div>
+      </div>
+
+      <!-- EXPERIENCE -->
+      <div class="card" id="experience-section">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--blue-200)"></span>Experience timeline</div>
+        <div class="timeline">
+
+          <!-- Nomad Pizza -->
+          <div class="tl-item" data-skills="ai,python,powerbi">
+            <div class="tl-left">
+              <div class="tl-icon" style="background:var(--coral-50);border-color:var(--coral-200);color:var(--coral-800)">NP</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-header">
+                <div><div class="tl-role">AI Intern</div><div class="tl-company">Nomad Pizza Cure Foods</div></div>
+                <div class="tl-date present">Mar 2026 – Present</div>
+              </div>
+              <div class="tl-bullets">
+                <div class="tl-bullet">Designed and deployed interactive Power BI dashboards for logistics operations and generated structured weekly performance reports for management review.</div>
+                <div class="tl-bullet">Built internal management tools to streamline operations across outlets, reducing manual overhead for daily tracking.</div>
+                <div class="tl-bullet">Developed an automated monitoring system to detect outlet closures on Swiggy and Zomato in real-time, enabling rapid response to downtime and preventing revenue loss.</div>
+              </div>
+              <div class="tl-tags">
+                <span class="tag" style="background:var(--coral-50);border-color:var(--coral-200);color:var(--coral-800)">Python</span>
+                <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">Power BI</span>
+                <span class="tag" style="background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800)">Automation</span>
+                <span class="tag" style="background:var(--amber-50);border-color:var(--amber-200);color:var(--amber-600)">Swiggy/Zomato API</span>
+                <span class="tag" style="background:var(--green-50);border-color:var(--green-200);color:var(--green-800)">Logistics Analytics</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Srishti -->
+          <div class="tl-item" data-skills="sql,powerbi,python">
+            <div class="tl-left">
+              <div class="tl-icon" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">SA</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-header">
+                <div><div class="tl-role">Data Analyst Intern</div><div class="tl-company">Srishti Associates</div></div>
+                <div class="tl-date">Jun 2025 – Nov 2025</div>
+              </div>
+              <div class="tl-bullets">
+                <div class="tl-bullet">Extracted, cleaned, and analyzed 50,000+ records from multiple data sources using SQL, Python (Pandas, NumPy), and Power BI.</div>
+                <div class="tl-bullet">Designed and deployed 10+ interactive Power BI dashboards for KPI tracking — budget utilization, labor efficiency, material consumption.</div>
+                <div class="tl-bullet">Collaborated cross-functionally to convert analytical insights into actionable business recommendations, improving process transparency.</div>
+              </div>
+              <div class="tl-tags">
+                <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">SQL</span>
+                <span class="tag" style="background:var(--teal-50);border-color:var(--teal-200);color:var(--teal-800)">Python · Pandas</span>
+                <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">Power BI · DAX</span>
+                <span class="tag" style="background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800)">NumPy</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div class="tl-item" data-skills="all">
+            <div class="tl-left">
+              <div class="tl-icon" style="background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800);font-size:9px;">DTU</div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-header">
+                <div><div class="tl-role">B.Tech · Engineering Physics (Electronics major)</div><div class="tl-company">Delhi Technological University · CGPA 7.95</div></div>
+                <div class="tl-date">Nov 2022 – Jun 2026</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- PROJECTS -->
+      <div class="card" id="projects-section">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--teal-200)"></span>Projects</div>
+
+        <div class="project-card" data-skills="sql,powerbi">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div class="proj-title">Credit Card Financial Dashboard</div>
+            <div style="display:flex;gap:5px;flex-shrink:0">
+              <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">Power BI</span>
+              <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">SQL</span>
+            </div>
+          </div>
+          <div class="proj-desc">Interactive real-time dashboard using transaction &amp; customer SQL data — KPI tracking, trend monitoring, and stakeholder-ready insights.</div>
+          <div class="proj-metrics">
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--blue-800)">Real-time</div><div class="proj-metric-lbl">Insights</div></div>
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--teal-600)">SQL DB</div><div class="proj-metric-lbl">Data source</div></div>
+          </div>
+        </div>
+
+        <div class="project-card" data-skills="sql,powerbi,python">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div class="proj-title">Mobile Sales Analytics</div>
+            <div style="display:flex;gap:5px;flex-shrink:0">
+              <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">SQL</span>
+              <span class="tag" style="background:var(--teal-50);border-color:var(--teal-200);color:var(--teal-800)">DAX</span>
+              <span class="tag" style="background:var(--teal-50);border-color:var(--teal-200);color:var(--teal-800)">Python</span>
+            </div>
+          </div>
+          <div class="proj-desc">End-to-end pipeline analyzing 3,800+ mobile sales records — top brands, revenue cities, demographic patterns, return drivers. MTD/YTD/QTD measures.</div>
+          <div class="proj-metrics">
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--purple-600)">3,800+</div><div class="proj-metric-lbl">Records</div></div>
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--blue-800)">17+</div><div class="proj-metric-lbl">SQL queries</div></div>
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--teal-600)">4</div><div class="proj-metric-lbl">Time metrics</div></div>
+          </div>
+        </div>
+
+        <div class="project-card" data-skills="ai,python">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div class="proj-title">Outlet Closure Automation · Nomad Pizza</div>
+            <div style="display:flex;gap:5px;flex-shrink:0">
+              <span class="tag" style="background:var(--coral-50);border-color:var(--coral-200);color:var(--coral-800)">Python</span>
+              <span class="tag" style="background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800)">Automation</span>
+            </div>
+          </div>
+          <div class="proj-desc">Real-time monitoring tool that checks if any outlet is closed on Swiggy or Zomato, alerts management automatically, and logs downtime for weekly reporting.</div>
+          <div class="proj-metrics">
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--coral-600)">Real-time</div><div class="proj-metric-lbl">Detection</div></div>
+            <div class="proj-metric"><div class="proj-metric-val" style="color:var(--amber-600)">Auto</div><div class="proj-metric-lbl">Alerts</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT COL -->
+    <div class="right-col">
+
+      <!-- RADAR CHART -->
+      <div class="card">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--purple-200)"></span>Skills proficiency</div>
+        <div style="height:200px;position:relative"><canvas id="radarChart"></canvas></div>
+      </div>
+
+      <!-- SKILL BARS -->
+      <div class="card" id="skills-section">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--teal-200)"></span>Technical depth</div>
+        <div class="skill-row">
+          <div class="skill-item"><div class="skill-name">SQL (Advanced)</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:94%;background:var(--blue-800)"></div></div><div class="skill-pct">94%</div></div>
+          <div class="skill-item"><div class="skill-name">Power BI · DAX</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:90%;background:var(--blue-600)"></div></div><div class="skill-pct">90%</div></div>
+          <div class="skill-item"><div class="skill-name">Python · Pandas</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:85%;background:var(--teal-600)"></div></div><div class="skill-pct">85%</div></div>
+          <div class="skill-item"><div class="skill-name">Excel (Advanced)</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:82%;background:var(--teal-600)"></div></div><div class="skill-pct">82%</div></div>
+          <div class="skill-item"><div class="skill-name">Automation / APIs</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:75%;background:var(--purple-600)"></div></div><div class="skill-pct">75%</div></div>
+          <div class="skill-item"><div class="skill-name">ML · Python (IBM)</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:70%;background:var(--purple-600)"></div></div><div class="skill-pct">70%</div></div>
+          <div class="skill-item"><div class="skill-name">C++</div><div class="skill-bar-wrap"><div class="skill-bar" style="width:60%;background:var(--amber-600)"></div></div><div class="skill-pct">60%</div></div>
+        </div>
+      </div>
+
+      <!-- ACHIEVEMENTS -->
+      <div class="card" id="achievements-section">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--amber-200)"></span>Achievements</div>
+        <div>
+          <div class="ach-item">
+            <div class="ach-icon" style="background:var(--blue-50)">🏅</div>
+            <div><div class="ach-title">IBM Certified · 3 professional courses</div><div class="ach-desc">Data Analysis with Python · Machine Learning with Python · SQL for Data Science (2025)</div></div>
+          </div>
+          <div class="ach-item">
+            <div class="ach-icon" style="background:var(--amber-50)">🥇</div>
+            <div><div class="ach-title">NPTEL · IIT Kanpur · 2× Elite + Top 1%</div><div class="ach-desc">Perfect scores across two national-level courses; ranked among 22,772 and 17,218 learners</div></div>
+          </div>
+          <div class="ach-item">
+            <div class="ach-icon" style="background:var(--purple-50)">💻</div>
+            <div><div class="ach-title">SQL Practice · 180+ problems solved</div><div class="ach-desc">LeetCode · GeeksforGeeks · DataLemur — joins, aggregations, subqueries, window functions</div></div>
+          </div>
+          <div class="ach-item">
+            <div class="ach-icon" style="background:var(--teal-50)">🎓</div>
+            <div><div class="ach-title">Desh Ke Mentor Program</div><div class="ach-desc">Mentored 50+ high school students in academic planning and career clarity</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOLS -->
+      <div class="card">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--coral-200)"></span>Tools &amp; databases</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">MySQL</span>
+          <span class="tag" style="background:var(--blue-50);border-color:var(--blue-200);color:var(--blue-800)">PostgreSQL</span>
+          <span class="tag" style="background:var(--teal-50);border-color:var(--teal-200);color:var(--teal-800)">Jupyter Notebook</span>
+          <span class="tag" style="background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800)">Git · GitHub</span>
+          <span class="tag" style="background:var(--amber-50);border-color:var(--amber-200);color:var(--amber-600)">VS Code</span>
+          <span class="tag" style="background:var(--teal-50);border-color:var(--teal-200);color:var(--teal-800)">Matplotlib · Seaborn</span>
+          <span class="tag" style="background:var(--coral-50);border-color:var(--coral-200);color:var(--coral-800)">Power Query</span>
+          <span class="tag" style="background:var(--green-50);border-color:var(--green-200);color:var(--green-800)">PowerPoint</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let activeFilter = 'all';
+let activeSkills = new Set(['sql','python','powerbi','ai']);
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    if (!b.dataset.skill) b.classList.toggle('active', b.textContent.trim().toLowerCase() === f || (f==='all' && b.textContent.trim()==='All'));
+  });
+  applyFilters();
+}
+
+function toggleSkill(btn, skill) {
+  if (activeSkills.has(skill)) { activeSkills.delete(skill); btn.classList.remove('active'); }
+  else { activeSkills.add(skill); btn.classList.add('active'); }
+  applyFilters();
+}
+
+function applyFilters() {
+  const map = { experience: 'experience-section', projects: 'projects-section', achievements: 'achievements-section' };
+  const kpi = document.getElementById('kpi-section');
+  if (activeFilter === 'all') {
+    Object.values(map).forEach(id => document.getElementById(id).classList.remove('hidden'));
+    kpi.classList.remove('hidden');
+  } else {
+    Object.entries(map).forEach(([k,id]) => document.getElementById(id).classList.toggle('hidden', activeFilter !== k));
+    kpi.classList.add('hidden');
+  }
+  document.querySelectorAll('.tl-item[data-skills]').forEach(el => {
+    const s = el.dataset.skills.split(',');
+    el.style.opacity = (s.includes('all') || s.some(x => activeSkills.has(x))) ? '1' : '0.25';
+  });
+  document.querySelectorAll('.project-card[data-skills]').forEach(el => {
+    el.style.opacity = el.dataset.skills.split(',').some(x => activeSkills.has(x)) ? '1' : '0.25';
+  });
+}
+
+// Radar chart
+const ctx = document.getElementById('radarChart').getContext('2d');
+new Chart(ctx, {
+  type: 'radar',
+  data: {
+    labels: ['SQL', 'Power BI', 'Python', 'Excel', 'Automation', 'ML/AI', 'Visualization'],
+    datasets: [{
+      data: [94, 90, 85, 82, 75, 70, 80],
+      backgroundColor: 'rgba(24,95,165,0.12)',
+      borderColor: '#185FA5',
+      borderWidth: 1.5,
+      pointBackgroundColor: '#185FA5',
+      pointRadius: 3,
+      pointHoverRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    scales: {
+      r: {
+        min: 0, max: 100,
+        ticks: { display: false },
+        grid: { color: 'rgba(0,0,0,0.07)' },
+        angleLines: { color: 'rgba(0,0,0,0.07)' },
+        pointLabels: { font: { size: 11 }, color: '#73726c' }
+      }
+    },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw}%` } } }
+  }
+});
+</script>
+</body>
+</html>
